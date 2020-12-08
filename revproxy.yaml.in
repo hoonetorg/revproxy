@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  labels:
+    app: revproxy-pod
+  name: revproxy-pod
+spec:
+  restartPolicy: Always
+  volumes:
+  - hostPath:
+      path: ##HAPROXY_CFG_DIR##/haproxy.cfg
+      type: Directory
+    name: haproxy-cfg
+  containers:
+  - image: haproxy
+    name: haproxy-ctr
+    volumeMounts:
+    - mountPath: /usr/local/etc/haproxy/haproxy.cfg
+      name: haproxy-cfg
+    ports:

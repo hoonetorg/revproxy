@@ -1,0 +1,4 @@
+    - containerPort: ##HAPROXY_LISTEN_PORT##
+      ##HAPROXY_LISTEN_IP_STRING##
+      hostPort: ##HAPROXY_LISTEN_PORT##
+      protocol: ##HAPROXY_LISTEN_PROTOCOL##
