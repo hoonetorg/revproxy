@@ -5,15 +5,17 @@ echo "PATH_SCRIPT: \"$PATH_SCRIPT\""
 NAME_APP="`echo "${PATH_SCRIPT}"| awk -F '/' '{print $(NF-1)}'`"
 echo "NAME_APP: \"$NAME_APP\""
 
-[ -z "$HAPROXY_CFG_DIR" ] && export HAPROXY_CFG_DIR=/srv/container/${NAME_APP}/cfg
+PROJECT="$1" 
+
+[ -z "$PROJECT" ] && export PROJECT="default"
+
+[ -z "$HAPROXY_CFG_DIR" ] && export HAPROXY_CFG_DIR=/srv/container/${NAME_APP}/cfg/$PROJECT
 [ -d "$HAPROXY_CFG_DIR" ] || exit 1
 
 [ -f "$HAPROXY_CFG_DIR/revproxy.cfg" ] && source $HAPROXY_CFG_DIR/revproxy.cfg
 
 [ -z "$HAPROXY_LISTEN_IP" ] && export HAPROXY_LISTEN_IP="0.0.0.0"
-
 [ -n "$HAPROXY_LISTEN_IP" ] &&  export HAPROXY_LISTEN_IP_COLON="${HAPROXY_LISTEN_IP}:"
-
 
 echo "HAPROXY_CFG_DIR: \"$HAPROXY_CFG_DIR\""
 echo "HAPROXY_LISTEN_IP: \"$HAPROXY_LISTEN_IP\""
@@ -21,8 +23,8 @@ echo "HAPROXY_LISTEN_IP_COLON: \"$HAPROXY_LISTEN_IP_COLON\""
 echo "HAPROXY_LISTEN_PORTS: \"$HAPROXY_LISTEN_PORTS\""
 
 # cleaning up
-echo "removing existing pod revproxy-pod"
-podman pod rm -if revproxy-pod
+echo "removing existing pod revproxy-pod-$PROJECT"
+podman pod rm -if revproxy-pod-$PROJECT
 
 echo "creating new pod revproxy-pod"
 for HAPROXY_LISTEN_PORT in `echo "${HAPROXY_LISTEN_PORTS}"|sed -r 's/,/ /g'` ; do
@@ -34,19 +36,14 @@ done
 echo "PUBLISH_STRING: \"${PUBLISH_STRING}\""
 
 podman pod create \
-    --name revproxy-pod \
+    --name revproxy-pod-${PROJECT} \
     --infra=true \
     --replace=true  \
     $PUBLISH_STRING
-    #--publish ${HAPROXY_LISTEN_IP_COLON}6443:6443/tcp \
-    #--publish ${HAPROXY_LISTEN_IP_COLON}22623:22623/tcp \
-    #--publish ${HAPROXY_LISTEN_IP_COLON}80:80/tcp \
-    #--publish ${HAPROXY_LISTEN_IP_COLON}443:443/tcp \
-    #--publish ${HAPROXY_LISTEN_IP_COLON}1936:1936/tcp \
 
 echo "starting new container haproxy-ctr"
 podman run --detach --restart always \
-    --pod revproxy-pod \
-    --name revproxy-pod-haproxy-ctr \
+    --pod revproxy-pod-${PROJECT} \
+    --name revproxy-pod-${PROJECT}-haproxy-ctr \
     --volume $HAPROXY_CFG_DIR/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg \
     haproxy:latest

@@ -5,7 +5,11 @@ echo "PATH_SCRIPT: \"$PATH_SCRIPT\""
 NAME_APP="`echo "${PATH_SCRIPT}"| awk -F '/' '{print $(NF-1)}'`"
 echo "NAME_APP: \"$NAME_APP\""
 
-[ -z "$HAPROXY_CFG_DIR" ] && export HAPROXY_CFG_DIR=/srv/container/${NAME_APP}/cfg
+PROJECT="$1" 
+
+[ -z "$PROJECT" ] && export PROJECT="default"
+
+[ -z "$HAPROXY_CFG_DIR" ] && export HAPROXY_CFG_DIR=/srv/container/${NAME_APP}/cfg/$PROJECT
 [ -d "$HAPROXY_CFG_DIR" ] || exit 1
 
 [ -f "$HAPROXY_CFG_DIR/revproxy.cfg" ] && source $HAPROXY_CFG_DIR/revproxy.cfg
@@ -19,28 +23,29 @@ echo "HAPROXY_LISTEN_IP_STRING: \"$HAPROXY_LISTEN_IP_STRING\""
 echo "HAPROXY_LISTEN_PORTS: \"$HAPROXY_LISTEN_PORTS\""
 
 # cleaning up
-echo "removing existing pod revproxy-pod"
-podman pod rm -if revproxy-pod
+echo "removing existing pod revproxy-pod-$PROJECT"
+podman pod rm -if revproxy-pod-$PROJECT
 
 # revproxy pod
 
-cp ${PATH_SCRIPT}/revproxy.yaml.in ${PATH_SCRIPT}/revproxy.yaml
-sed -i -r "s;##HAPROXY_CFG_DIR##;${HAPROXY_CFG_DIR};g" ${PATH_SCRIPT}/revproxy.yaml
+cp ${PATH_SCRIPT}/revproxy.yaml.in ${PATH_SCRIPT}/revproxy.yaml-$PROJECT
+sed -i -r "s;##HAPROXY_CFG_DIR##;${HAPROXY_CFG_DIR};g" ${PATH_SCRIPT}/revproxy.yaml-$PROJECT
+sed -i -r "s;##PROJECT##;${PROJECT};g" ${PATH_SCRIPT}/revproxy.yaml-$PROJECT
 
 for HAPROXY_LISTEN_PORT in `echo "${HAPROXY_LISTEN_PORTS}"|sed -r 's/,/ /g'` ; do
     HAPROXY_LISTEN_PROTOCOL="`echo "${HAPROXY_LISTEN_PORT}"|awk -F '/' '{print $2}'`"
     HAPROXY_LISTEN_PORT="`echo "${HAPROXY_LISTEN_PORT}"|awk -F '/' '{print $1}'`"
-    cp ${PATH_SCRIPT}/revproxy.yaml.ports.in ${PATH_SCRIPT}/revproxy.yaml.ports
-    sed -i -r "s/##HAPROXY_LISTEN_IP_STRING##/${HAPROXY_LISTEN_IP_STRING}/g" ${PATH_SCRIPT}/revproxy.yaml.ports
-    sed -i -r "s/##HAPROXY_LISTEN_PORT##/${HAPROXY_LISTEN_PORT}/g" ${PATH_SCRIPT}/revproxy.yaml.ports
-    sed -i -r "s/##HAPROXY_LISTEN_PROTOCOL##/${HAPROXY_LISTEN_PROTOCOL}/g" ${PATH_SCRIPT}/revproxy.yaml.ports
-    cat ${PATH_SCRIPT}/revproxy.yaml.ports >>${PATH_SCRIPT}/revproxy.yaml
+    cp ${PATH_SCRIPT}/revproxy.yaml.ports.in ${PATH_SCRIPT}/revproxy.yaml-$PROJECT.ports
+    sed -i -r "s/##HAPROXY_LISTEN_IP_STRING##/${HAPROXY_LISTEN_IP_STRING}/g" ${PATH_SCRIPT}/revproxy.yaml-$PROJECT.ports
+    sed -i -r "s/##HAPROXY_LISTEN_PORT##/${HAPROXY_LISTEN_PORT}/g" ${PATH_SCRIPT}/revproxy.yaml-$PROJECT.ports
+    sed -i -r "s/##HAPROXY_LISTEN_PROTOCOL##/${HAPROXY_LISTEN_PROTOCOL}/g" ${PATH_SCRIPT}/revproxy.yaml-$PROJECT.ports
+    cat ${PATH_SCRIPT}/revproxy.yaml-$PROJECT.ports >>${PATH_SCRIPT}/revproxy.yaml-$PROJECT
 done
 
 
 echo "creating new pod revproxy-pod"
 podman play kube \
-    ${PATH_SCRIPT}/revproxy.yaml
+    ${PATH_SCRIPT}/revproxy.yaml-$PROJECT
 
-rm ${PATH_SCRIPT}/revproxy.yaml.ports
-rm ${PATH_SCRIPT}/revproxy.yaml
+rm ${PATH_SCRIPT}/revproxy.yaml-$PROJECT.ports
+rm ${PATH_SCRIPT}/revproxy.yaml-$PROJECT
