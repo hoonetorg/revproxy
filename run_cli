@@ -9,7 +9,7 @@ PROJECT="$1"
 
 [ -z "$PROJECT" ] && export PROJECT="default"
 
-[ -z "$HAPROXY_CFG_DIR" ] && export HAPROXY_CFG_DIR=/srv/container/${NAME_APP}/cfg/$PROJECT
+[ -z "$HAPROXY_CFG_DIR" ] && export HAPROXY_CFG_DIR=/srv/containers/prj/${PROJECT}/${NAME_APP}/cfg
 [ -d "$HAPROXY_CFG_DIR" ] || exit 1
 
 [ -f "$HAPROXY_CFG_DIR/revproxy.cfg" ] && source $HAPROXY_CFG_DIR/revproxy.cfg
