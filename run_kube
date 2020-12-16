@@ -2,7 +2,7 @@
 PATH_SCRIPT="$(OLDPWD="`pwd`";cd "`dirname "$0"`";echo "`pwd`";cd "$OLDPWD")"
 echo "PATH_SCRIPT: \"$PATH_SCRIPT\""
 
-NAME_APP="`echo "${PATH_SCRIPT}"| awk -F '/' '{print $(NF-1)}'`"
+NAME_APP="`echo "${PATH_SCRIPT}"| awk -F '/' '{print $(NF)}'`"
 echo "NAME_APP: \"$NAME_APP\""
 
 PROJECT="$1" 
